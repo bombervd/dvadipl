@@ -1,0 +1,5 @@
+---
+- name: restart nginx config changed
+  ansible.builtin.service:
+    name: nginx
+    state: restarted
