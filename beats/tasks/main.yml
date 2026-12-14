@@ -1,0 +1,57 @@
+---
+- name: download and install filebeat.deb
+  ansible.builtin.apt:
+    deb: https://mirror.yandex.ru/mirrors/elastic/9/pool/main/f/filebeat/filebeat-9.6.0-amd64.deb
+
+- name: filebeat make keystore
+  ansible.builtin.shell: filebeat keystore create --force
+
+- name: write token.txt using template
+  ansible.builtin.template:
+    src: templates/pass.txt
+    dest: /tmp
+
+- name: filebeat add password to keystore
+  ansible.builtin.shell: cat /tmp/pass.txt | filebeat keystore add dvapass --stdin --force
+
+- name: Remove file password
+  ansible.builtin.file:
+    path: /tmp/pass.txt
+    state: absent
+
+- name: write new crt using template
+  ansible.builtin.template:
+    src: templates/http_ca.crt
+    dest: /etc/filebeat
+
+- name: write filebeat.yml using template
+  ansible.builtin.template:
+    src: templates/filebeat.yml
+    dest: /etc/filebeat
+
+- name: filebeat modules enable nginx
+  ansible.builtin.shell: filebeat modules enable nginx
+
+- name: Remove file /etc/filebeat/modules.d/nginx.yml
+  ansible.builtin.file:
+    path: /etc/filebeat/modules.d/nginx.yml
+    state: absent
+
+- name: write new nginx.yml using template
+  ansible.builtin.template:
+    src: templates/nginx.yml
+    dest: /etc/filebeat/modules.d
+
+- name: daemon reload for filebeat
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: enable filebeat
+  ansible.builtin.service:
+    name: filebeat
+    enabled: true
+
+- name: restart filebeat
+  ansible.builtin.service:
+    name: filebeat
+    state: restarted
