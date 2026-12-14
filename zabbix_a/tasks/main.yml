@@ -1,0 +1,34 @@
+---
+- name: install repository for zabbix
+  ansible.builtin.apt:
+    deb: https://repo.zabbix.com/zabbix/8.0/release/ubuntu/pool/main/z/zabbix-release/zabbix-release_latest_8.0+ubuntu26.04_all.deb
+
+- name: apt update
+  ansible.builtin.apt:
+    update_cache: true
+
+- name: install zabbix-agent
+  ansible.builtin.apt:
+    name: zabbix-agent
+
+- name: Enable service zabbix-agent
+  ansible.builtin.systemd_service:
+    name: zabbix-agent
+    enabled: true
+
+
+- name: remove zabbix_agentd.conf file
+  ansible.builtin.file:
+    path: /etc/zabbix/zabbix_agentd.conf
+    state: absent
+
+
+- name: write new zabbix_agentd.conf using template
+  ansible.builtin.template:
+    src: templates/zabbix_agentd.conf
+    dest: /etc/zabbix
+
+- name: restart zabbix-agent
+  ansible.builtin.service:
+    name: zabbix-agent
+    state: restarted
