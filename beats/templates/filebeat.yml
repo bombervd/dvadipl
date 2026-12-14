@@ -1,0 +1,36 @@
+filebeat.inputs:
+- type: filestream
+  id: my-filestream-id
+  enabled: false
+  paths:
+    - /var/log/*.log
+
+filebeat.config.modules:
+  path: ${path.config}/modules.d/*.yml
+  reload.enabled: false
+
+# ======================= Elasticsearch template setting =======================
+
+setup.template.settings:
+  index.number_of_shards: 1
+
+setup.kibana:
+  host: "ikibana-dva:5601"
+
+output.elasticsearch:
+  # Array of hosts to connect to.
+  hosts: ["elastic-dva:9200"]
+  ssl.enabled: true
+  ssl.certificate_authorities:
+    - /etc/filebeat/http_ca.crt
+  preset: balanced
+  protocol: "https"
+  username: "elastic"
+  password: "${dvapass}"
+  
+processors:
+  - add_host_metadata:
+      when.not.contains.tags: forwarded
+  - add_cloud_metadata: ~
+  - add_docker_metadata: ~
+  - add_kubernetes_metadata: ~
