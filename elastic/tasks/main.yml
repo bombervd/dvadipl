@@ -1,0 +1,53 @@
+---
+- name: download and install elastic.deb
+  ansible.builtin.apt:
+    deb: https://mirror.yandex.ru/mirrors/elastic/9/pool/main/e/elasticsearch/elasticsearch-9.6.0-amd64.deb
+
+- name: Add server line text to elasticsearch.yml
+  ansible.builtin.lineinfile:
+    path: /etc/elasticsearch/elasticsearch.yml
+    line: 'network.host: elastic-dva'
+
+- name: Copy crt from elastic to beats template
+  ansible.builtin.fetch:
+    src: /etc/elasticsearch/certs/http_ca.crt
+    dest: beats/templates/
+    flat: yes
+
+- name: daemon reload for elasticsearch
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: enable elasticsearch
+  ansible.builtin.service:
+    name: elasticsearch
+    enabled: true
+
+- name: Start elasticsearch
+  ansible.builtin.service:
+    name: elasticsearch
+    state: started
+
+- name: generate new password for elastic
+  ansible.builtin.shell: echo 'y' | sudo /usr/share/elasticsearch/bin/elasticsearch-reset-password -s -u elastic > /tmp/pass.txt
+
+- name: Copy pass.txt from elastic to beats templates
+  ansible.builtin.fetch:
+    src: /tmp/pass.txt
+    dest: beats/templates/
+    flat: yes
+
+- name: generate kibana token
+  ansible.builtin.shell: /usr/share/elasticsearch/bin/elasticsearch-create-enrollment-token -s kibana > /tmp/token.txt
+
+- name: Copy token.txt from elastic to local kibana template
+  ansible.builtin.fetch:
+    src: /tmp/token.txt
+    dest: ikibana/templates/
+    flat: yes
+
+- name: Remove txt files from tmp
+  ansible.builtin.file:
+    path: /tmp/*.txt
+    state: absent
+
