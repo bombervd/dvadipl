@@ -1,0 +1,29 @@
+---
+- hosts: zabbix
+  roles:
+    - zabbix_s
+  become: yes    
+
+- hosts: elastic
+  roles:
+    - zabbix_a
+    - elastic
+  become: yes
+
+- hosts: bastion
+  roles:
+    - zabbix_a
+  become: yes
+
+- hosts: ikibana
+  roles:
+    - zabbix_a
+    - ikibana
+  become: yes
+
+- hosts: webservers
+  roles:
+    - zabbix_a
+    - nginx
+    - beats
+  become: yes
