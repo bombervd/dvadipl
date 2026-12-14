@@ -1,0 +1,29 @@
+---
+- name: Ensure that nginx installed.
+  apt: name=nginx state=present
+
+- name: Enable service nginx
+  ansible.builtin.systemd_service:
+    name: nginx
+    enabled: true
+
+- name: Remove files /var/www/html/*.html
+  ansible.builtin.file:
+    path: /var/www/html/*.html
+    state: absent
+
+- name: write new html using template
+  ansible.builtin.template:
+    src: templates/index.html
+    dest: /var/www/html
+
+- name: Remove file /etc/nginx/sites-enabled/default
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+
+- name: write new nginx config using template
+  ansible.builtin.template:
+    src: templates/default
+    dest: /etc/nginx/sites-enabled
+  notify: restart nginx config changed
