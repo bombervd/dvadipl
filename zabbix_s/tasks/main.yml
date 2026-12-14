@@ -1,0 +1,102 @@
+---
+- name: install repository for zabbix
+  ansible.builtin.apt:
+    deb: https://repo.zabbix.com/zabbix/8.0/release/ubuntu/pool/main/z/zabbix-release/zabbix-release_latest_8.0+ubuntu26.04_all.deb
+
+- name: apt update
+  ansible.builtin.apt:
+    update_cache: true
+
+- name: install postgresql
+  ansible.builtin.apt:
+    name: postgresql
+
+- name: install zabbix-server-pgsql
+  ansible.builtin.apt:
+    name: zabbix-server-pgsql
+
+- name: install zabbix-frontend-php
+  ansible.builtin.apt:
+    name: zabbix-frontend-php
+
+- name: install php8.5-pgsql
+  ansible.builtin.apt:
+    name: php8.5-pgsql
+
+- name: install zabbix-apache-conf
+  ansible.builtin.apt:
+    name: zabbix-apache-conf
+
+- name: install zabbix-sql-scripts
+  ansible.builtin.apt:
+    name: zabbix-sql-scripts
+
+- name: install zabbix-agent
+  ansible.builtin.apt:
+    name: zabbix-agent
+
+- name: add user zabbix to postgresql
+  ansible.builtin.shell:
+    cmd: sudo -u postgres psql -U postgres -c "CREATE USER zabbix WITH PASSWORD 'zabbix';"
+
+- name: create db zabbix
+  ansible.builtin.shell:
+    cmd: sudo -u postgres createdb -O zabbix zabbix
+
+- name: fill db zabbix
+  ansible.builtin.shell:
+    cmd: zcat /usr/share/zabbix/sql-scripts/postgresql/server.sql.gz | sudo -u zabbix psql zabbix
+
+- name: Add line to DBPassword to zabbix_server.conf
+  ansible.builtin.lineinfile:
+    path: /etc/zabbix/zabbix_server.conf
+    search_string: '# DBPassword='
+    line: DBPassword=zabbix
+
+- name: add modules for apache2 proxy
+  ansible.builtin.shell:
+    cmd: sudo a2enmod proxy
+    
+- name: add modules for apache2 proxy_fcgi
+  ansible.builtin.shell:
+    cmd: sudo a2enmod proxy_fcgi
+  
+- name: restart zabbix-server
+  ansible.builtin.service:
+    name: zabbix-server
+    state: restarted
+
+- name: restart zabbix-agent
+  ansible.builtin.service:
+    name: zabbix-agent
+    state: restarted
+
+- name: restart apache2
+  ansible.builtin.service:
+    name: apache2 
+    state: restarted
+
+- name: restart php8.5-fpm
+  ansible.builtin.service:
+    name: php8.5-fpm
+    state: restarted
+
+- name: enable zabbix-server
+  ansible.builtin.service:
+    name: zabbix-server
+    enabled: true
+
+- name: enable zabbix-agent
+  ansible.builtin.service:
+    name: zabbix-agent
+    enabled: true
+
+- name: enable apache2
+  ansible.builtin.service:
+    name: apache2
+    enabled: true
+
+- name: enable php8.5-fpm
+  ansible.builtin.service:
+    name: php8.5-fpm
+    enabled: true
